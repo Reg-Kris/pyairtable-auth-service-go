@@ -1,0 +1,82 @@
+# PyAirtable Auth Service Configuration
+
+server:
+  port: 8080
+  host: "0.0.0.0"
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+    - "https://*.pyairtable.local"
+  environment: "development"
+  debug: true
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"  # Override with environment variable
+  name: "pyairtable_auth"
+  ssl_mode: "disable"
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+
+jwt:
+  secret: "your-super-secret-jwt-key"  # Override with environment variable
+  access_token_ttl: "15m"
+  refresh_token_ttl: "7d"
+  issuer: "pyairtable-auth-service"
+
+oauth:
+  google:
+    client_id: ""  # Set via environment
+    client_secret: ""  # Set via environment
+    redirect_url: "http://localhost:8080/api/v1/oauth/google/callback"
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+  
+  github:
+    client_id: ""  # Set via environment
+    client_secret: ""  # Set via environment
+    redirect_url: "http://localhost:8080/api/v1/oauth/github/callback"
+    scopes:
+      - "user:email"
+  
+  microsoft:
+    client_id: ""  # Set via environment
+    client_secret: ""  # Set via environment
+    redirect_url: "http://localhost:8080/api/v1/oauth/microsoft/callback"
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+
+security:
+  password_min_length: 8
+  password_require_upper: true
+  password_require_lower: true
+  password_require_digit: true
+  password_require_symbol: false
+  max_login_attempts: 5
+  login_attempt_window: "15m"
+  account_lock_duration: "30m"
+  rate_limit_requests: 100
+  rate_limit_window: "1m"
+  session_timeout: "24h"
+
+email:
+  smtp_host: "localhost"
+  smtp_port: 1025
+  smtp_user: ""
+  smtp_password: ""
+  from_email: "noreply@pyairtable.local"
+  from_name: "PyAirtable"
+
+logger:
+  level: "info"
+  format: "json"

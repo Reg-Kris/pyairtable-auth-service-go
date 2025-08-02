@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  namespace: pyairtable-auth
+data:
+  SERVER_PORT: "8080"
+  SERVER_HOST: "0.0.0.0"
+  SERVER_ENVIRONMENT: "development"
+  SERVER_DEBUG: "true"
+  SERVER_ALLOWED_ORIGINS: "*"
+  
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  DB_USER: "postgres"
+  DB_NAME: "pyairtable_auth"
+  DB_SSL_MODE: "disable"
+  
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ""
+  REDIS_DB: "0"
+  
+  JWT_ACCESS_TOKEN_TTL: "15m"
+  JWT_REFRESH_TOKEN_TTL: "7d"
+  JWT_ISSUER: "pyairtable-auth-service"
+  
+  OAUTH_GOOGLE_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/google/callback"
+  OAUTH_GITHUB_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/github/callback"
+  OAUTH_MICROSOFT_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/microsoft/callback"
+  
+  SECURITY_PASSWORD_MIN_LENGTH: "8"
+  SECURITY_MAX_LOGIN_ATTEMPTS: "5"
+  SECURITY_RATE_LIMIT_REQUESTS: "100"
+  
+  FROM_EMAIL: "noreply@pyairtable.local"
+  FROM_NAME: "PyAirtable Local"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: auth-service-secrets
+  namespace: pyairtable-auth
+type: Opaque
+data:
+  # Base64 encoded values
+  DB_PASSWORD: cG9zdGdyZXM=  # postgres
+  JWT_SECRET: c3VwZXItc2VjcmV0LWp3dC1rZXktZm9yLWxvY2FsLWRldmVsb3BtZW50LW9ubHk=  # super-secret-jwt-key-for-local-development-only
+  OAUTH_GOOGLE_CLIENT_ID: eW91ci1nb29nbGUtY2xpZW50LWlk  # your-google-client-id
+  OAUTH_GOOGLE_CLIENT_SECRET: eW91ci1nb29nbGUtY2xpZW50LXNlY3JldA==  # your-google-client-secret
+  OAUTH_GITHUB_CLIENT_ID: eW91ci1naXRodWItY2xpZW50LWlk  # your-github-client-id
+  OAUTH_GITHUB_CLIENT_SECRET: eW91ci1naXRodWItY2xpZW50LXNlY3JldA==  # your-github-client-secret
+  OAUTH_MICROSOFT_CLIENT_ID: eW91ci1taWNyb3NvZnQtY2xpZW50LWlk  # your-microsoft-client-id
+  OAUTH_MICROSOFT_CLIENT_SECRET: eW91ci1taWNyb3NvZnQtY2xpZW50LXNlY3JldA==  # your-microsoft-client-secret

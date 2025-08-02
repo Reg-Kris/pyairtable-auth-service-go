@@ -1,0 +1,145 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: pyairtable_auth
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auth-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auth-network
+
+  # Auth Service
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # Server
+      SERVER_PORT: 8080
+      SERVER_HOST: 0.0.0.0
+      SERVER_ENVIRONMENT: development
+      SERVER_DEBUG: "true"
+      SERVER_ALLOWED_ORIGINS: "*"
+      
+      # Database
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: pyairtable_auth
+      DB_SSL_MODE: disable
+      
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      REDIS_DB: 0
+      
+      # JWT
+      JWT_SECRET: "super-secret-jwt-key-for-local-development-only"
+      JWT_ACCESS_TOKEN_TTL: "15m"
+      JWT_REFRESH_TOKEN_TTL: "7d"
+      JWT_ISSUER: "pyairtable-auth-service"
+      
+      # OAuth (placeholder values for local development)
+      OAUTH_GOOGLE_CLIENT_ID: "your-google-client-id"
+      OAUTH_GOOGLE_CLIENT_SECRET: "your-google-client-secret"
+      OAUTH_GOOGLE_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/google/callback"
+      
+      OAUTH_GITHUB_CLIENT_ID: "your-github-client-id"
+      OAUTH_GITHUB_CLIENT_SECRET: "your-github-client-secret"
+      OAUTH_GITHUB_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/github/callback"
+      
+      OAUTH_MICROSOFT_CLIENT_ID: "your-microsoft-client-id"
+      OAUTH_MICROSOFT_CLIENT_SECRET: "your-microsoft-client-secret"
+      OAUTH_MICROSOFT_REDIRECT_URL: "http://localhost:8080/api/v1/oauth/microsoft/callback"
+      
+      # Security
+      SECURITY_PASSWORD_MIN_LENGTH: 8
+      SECURITY_MAX_LOGIN_ATTEMPTS: 5
+      SECURITY_RATE_LIMIT_REQUESTS: 100
+      
+      # Email (for local development - use MailHog or similar)
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      FROM_EMAIL: "noreply@pyairtable.local"
+      FROM_NAME: "PyAirtable Local"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - auth-network
+
+  # MailHog for email testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - auth-network
+
+  # Prometheus for metrics (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deployments/docker/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - auth-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  auth-network:
+    driver: bridge
